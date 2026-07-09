@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Cat Leaf Catch</title>
+    <style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg: #dff6ff;
+  --ground: #75c96b;
+  --panel: #ffffff;
+  --ink: #263238;
+  --accent: #2f9e44;
+  --accent-dark: #1b7a32;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: linear-gradient(#bfeeff, #f7fff0);
+  color: var(--ink);
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  width: min(100vw, 520px);
+  height: 100svh;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 12px;
+  gap: 10px;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.hud > div {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 4px 12px rgba(46, 64, 83, 0.12);
+  text-align: center;
+}
+
+.label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #607d8b;
+}
+
+.hud strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.game {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.9) 0 34px, transparent 35px),
+    radial-gradient(circle at 74% 12%, rgba(255, 255, 255, 0.75) 0 26px, transparent 27px),
+    linear-gradient(var(--bg) 0 70%, #ddf2c9 70% 100%);
+  box-shadow: inset 0 -72px 0 var(--ground), 0 8px 24px rgba(46, 64, 83, 0.18);
+  user-select: none;
+  touch-action: none;
+}
+
+.skyline {
+  position: absolute;
+  inset: auto 0 70px 0;
+  height: 28px;
+  background:
+    radial-gradient(22px 20px at 8% 100%, #5ab65a 98%, transparent),
+    radial-gradient(28px 26px at 28% 100%, #63bd61 98%, transparent),
+    radial-gradient(24px 22px at 52% 100%, #56b153 98%, transparent),
+    radial-gradient(30px 26px at 76% 100%, #62bd5f 98%, transparent),
+    radial-gradient(20px 18px at 94% 100%, #5ab65a 98%, transparent);
+  opacity: 0.8;
+}
+
+.cat {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  width: 72px;
+  height: 72px;
+  transform: translateX(-50%);
+  transition: transform 90ms ease-out;
+  z-index: 3;
+}
+
+.cat-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  width: 58px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(36, 67, 47, 0.23);
+  filter: blur(1px);
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.cat-face,
+.cat-body,
+.cat-tail,
+.cat-ear {
+  position: absolute;
+  background: #30343b;
+}
+
+.cat-face {
+  left: 13px;
+  top: 8px;
+  width: 46px;
+  height: 40px;
+  border-radius: 45% 45% 42% 42%;
+  box-shadow: inset 0 -5px 0 rgba(255, 255, 255, 0.07);
+}
+
+.cat-body {
+  left: 18px;
+  bottom: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 45% 45% 38% 38%;
+}
+
+.cat-body::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  width: 18px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cat-ear {
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.cat-ear.left {
+  left: 13px;
+  transform: rotate(-18deg);
+}
+
+.cat-ear.right {
+  right: 13px;
+  transform: rotate(18deg);
+}
+
+.cat-tail {
+  right: 2px;
+  bottom: 10px;
+  width: 34px;
+  height: 16px;
+  border-radius: 16px;
+  transform: rotate(-34deg);
+  transform-origin: left center;
+}
+
+.cat.powered .cat-face,
+.cat.powered .cat-body,
+.cat.powered .cat-tail,
+.cat.powered .cat-ear {
+  animation: rainbow-cat 360ms linear infinite;
+  box-shadow:
+    0 0 10px #ff1744,
+    0 0 20px #ffeb3b,
+    0 0 30px #00e5ff,
+    0 0 42px #d500f9;
+}
+
+.cat.powered {
+  filter: saturate(1.55);
+}
+
+.cat.powered::after {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  background: conic-gradient(#ff1744, #ffeb3b, #00e676, #00e5ff, #7c4dff, #ff1744);
+  opacity: 0.42;
+  filter: blur(10px);
+  animation: rainbow-aura 620ms linear infinite;
+  z-index: -1;
+}
+
+.cat.frozen {
+  filter: saturate(0.35) brightness(1.12) hue-rotate(155deg);
+}
+
+.cat.frozen .cat-face,
+.cat.frozen .cat-body,
+.cat.frozen .cat-tail,
+.cat.frozen .cat-ear {
+  box-shadow: 0 0 18px rgba(0, 188, 212, 0.9);
+}
+
+.cat.frozen::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 3px solid rgba(128, 222, 234, 0.75);
+  border-radius: 50%;
+  animation: freeze-pulse 520ms ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes rainbow-cat {
+  0% {
+    background: #ff1744;
+  }
+
+  20% {
+    background: #ffeb3b;
+  }
+
+  40% {
+    background: #00e676;
+  }
+
+  60% {
+    background: #00e5ff;
+  }
+
+  80% {
+    background: #7c4dff;
+  }
+
+  100% {
+    background: #ff1744;
+  }
+}
+
+@keyframes freeze-pulse {
+  from {
+    transform: scale(0.92);
+    opacity: 0.35;
+  }
+
+  to {
+    transform: scale(1.08);
+    opacity: 0.88;
+  }
+}
+
+@keyframes rainbow-aura {
+  from {
+    transform: rotate(0deg) scale(0.96);
+  }
+
+  to {
+    transform: rotate(360deg) scale(1.08);
+  }
+}
+
+.eye {
+  position: absolute;
+  top: 16px;
+  width: 6px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f9fbcb;
+}
+
+.eye.left {
+  left: 12px;
+}
+
+.eye.right {
+  right: 12px;
+}
+
+.nose {
+  position: absolute;
+  left: 50%;
+  top: 25px;
+  width: 6px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ff9fb2;
+  transform: translateX(-50%);
+}
+
+.whisker {
+  position: absolute;
+  top: 26px;
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.whisker.left {
+  left: -6px;
+}
+
+.whisker.right {
+  right: -6px;
+}
+
+.whisker.left.one {
+  transform: rotate(10deg);
+}
+
+.whisker.left.two {
+  top: 31px;
+  transform: rotate(-8deg);
+}
+
+.whisker.right.one {
+  transform: rotate(-10deg);
+}
+
+.whisker.right.two {
+  top: 31px;
+  transform: rotate(8deg);
+}
+
+.paw {
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 9px;
+  border-radius: 50% 50% 40% 40%;
+  background: #242830;
+  z-index: 4;
+}
+
+.paw.left {
+  left: 20px;
+}
+
+.paw.right {
+  right: 20px;
+}
+
+.leaf {
+  position: absolute;
+  width: 28px;
+  height: 18px;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #9be564, #2f9e44);
+  box-shadow: 0 3px 0 rgba(29, 109, 49, 0.22);
+  transform-origin: 50% 50%;
+}
+
+.leaf.golden {
+  background: linear-gradient(135deg, #fff59d, #ffc107 48%, #ff9800);
+  box-shadow: 0 0 14px rgba(255, 193, 7, 0.9), 0 4px 0 rgba(174, 104, 0, 0.22);
+}
+
+.leaf.catnip {
+  width: 18px;
+  height: 36px;
+  border-radius: 10px 10px 8px 8px;
+  background: linear-gradient(90deg, #b68cff, #7e57c2 54%, #5e35b1);
+  box-shadow: 0 0 10px rgba(126, 87, 194, 0.45), 0 4px 0 rgba(76, 38, 126, 0.24);
+}
+
+.leaf.catnip::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 18px;
+  height: 14px;
+  border-radius: 50%;
+  background: #a5d6a7;
+  transform: translateX(-50%) rotate(-18deg);
+}
+
+.leaf.fish {
+  width: 38px;
+  height: 20px;
+  border-radius: 55% 45% 45% 55%;
+  background: linear-gradient(135deg, #90caf9, #1e88e5);
+  box-shadow: 0 0 14px rgba(33, 150, 243, 0.65), 0 4px 0 rgba(13, 71, 161, 0.2);
+}
+
+.leaf.fish::before {
+  content: "";
+  position: absolute;
+  right: -12px;
+  top: 3px;
+  width: 16px;
+  height: 14px;
+  background: #1e88e5;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+}
+
+.leaf.fish::after {
+  left: 8px;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #0d2538;
+  transform: none;
+}
+
+.leaf::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 24px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.55);
+  transform: rotate(-28deg);
+}
+
+.bonus {
+  position: absolute;
+  z-index: 8;
+  color: var(--bonus-color, #ff9800);
+  font-size: 22px;
+  font-weight: 900;
+  text-shadow: 0 2px 0 #fff, 0 0 10px var(--bonus-glow, rgba(255, 193, 7, 0.9));
+  pointer-events: none;
+  animation: bonus-pop 760ms ease-out forwards;
+}
+
+@keyframes bonus-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.8);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -42px) scale(1.08);
+  }
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(223, 246, 255, 0.72);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay h1 {
+  margin: 0;
+  font-size: clamp(34px, 10vw, 52px);
+  line-height: 0.95;
+}
+
+.overlay p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.overlay button,
+.controls button {
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--accent-dark);
+  font-weight: 800;
+}
+
+.overlay button {
+  min-width: 150px;
+  justify-self: center;
+  padding: 13px 22px;
+}
+
+.controls {
+  display: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  touch-action: none;
+}
+
+.controls button {
+  height: 58px;
+  font-size: 30px;
+}
+
+.overlay button:active,
+.controls button:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--accent-dark);
+}
+
+@media (min-width: 720px) {
+  .app {
+    padding-block: 18px;
+  }
+
+  .controls button {
+    height: 52px;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <main class="app" aria-label="猫が葉っぱを取るゲーム">
+      <section class="hud" aria-label="ゲーム情報">
+        <div>
+          <span class="label">SCORE</span>
+          <strong id="score">0</strong>
+        </div>
+        <div>
+          <span class="label">TIME</span>
+          <strong id="time">30</strong>
+        </div>
+        <div>
+          <span class="label">BEST</span>
+          <strong id="best">0</strong>
+        </div>
+      </section>
+
+      <section id="game" class="game" aria-label="ゲーム画面">
+        <div class="skyline" aria-hidden="true"></div>
+        <div id="catShadow" class="cat-shadow" aria-hidden="true"></div>
+        <div id="cat" class="cat" aria-label="猫">
+          <div class="cat-ear left"></div>
+          <div class="cat-ear right"></div>
+          <div class="cat-face">
+            <span class="eye left"></span>
+            <span class="eye right"></span>
+            <span class="nose"></span>
+            <span class="whisker left one"></span>
+            <span class="whisker left two"></span>
+            <span class="whisker right one"></span>
+            <span class="whisker right two"></span>
+          </div>
+          <div class="cat-body"></div>
+          <span class="paw left"></span>
+          <span class="paw right"></span>
+          <div class="cat-tail"></div>
+        </div>
+
+        <div id="overlay" class="overlay">
+          <h1>Cat Leaf Catch</h1>
+          <p>タップした場所へ3段ジャンプ。マタタビ毒はフリーズ</p>
+          <button id="startButton" type="button">スタート</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+const game = document.querySelector("#game");
+const cat = document.querySelector("#cat");
+const catShadow = document.querySelector("#catShadow");
+const scoreText = document.querySelector("#score");
+const timeText = document.querySelector("#time");
+const bestText = document.querySelector("#best");
+const overlay = document.querySelector("#overlay");
+const startButton = document.querySelector("#startButton");
+
+function loadBestScore() {
+  try {
+    return Number(localStorage.getItem("catLeafBest") || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function saveBestScore(score) {
+  try {
+    localStorage.setItem("catLeafBest", String(score));
+  } catch {
+    // Some mobile preview/file contexts block localStorage. The game still works without saving.
+  }
+}
+
+const state = {
+  playing: false,
+  score: 0,
+  best: loadBestScore(),
+  timeLeft: 30,
+  catX: 0.5,
+  targetX: 0.5,
+  catY: 0,
+  catVelocityY: 0,
+  grounded: true,
+  jumpCount: 0,
+  lastJumpInputAt: 0,
+  moveDirection: 0,
+  leaves: [],
+  freezeUntil: 0,
+  doubleUntil: 0,
+  lastFrame: 0,
+  lastSpawn: 0,
+  spawnEvery: 820,
+  timerId: 0,
+};
+
+bestText.textContent = state.best;
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function setCatPosition(ratio) {
+  state.targetX = clamp(ratio, 0.08, 0.92);
+}
+
+function isFrozen(timestamp = performance.now()) {
+  return timestamp < state.freezeUntil;
+}
+
+function renderCat() {
+  const gameWidth = game.clientWidth;
+  const catWidth = cat.offsetWidth;
+  const x = state.catX * gameWidth - catWidth / 2;
+  cat.style.left = `${clamp(x, 0, gameWidth - catWidth)}px`;
+  cat.style.bottom = `${34 + state.catY}px`;
+  cat.style.transform = state.moveDirection < 0
+    ? "scaleX(-1)"
+    : "scaleX(1)";
+
+  catShadow.style.left = `${clamp(x + catWidth / 2, 30, gameWidth - 30)}px`;
+  const shadowScale = clamp(1 - state.catY / 210, 0.42, 1);
+  catShadow.style.transform = `translateX(-50%) scale(${shadowScale}, ${clamp(shadowScale, 0.55, 1)})`;
+  catShadow.style.opacity = `${clamp(0.28 - state.catY / 760, 0.08, 0.28)}`;
+}
+
+function jump() {
+  const now = performance.now();
+  if (!state.playing || isFrozen(now) || state.jumpCount >= 3 || now - state.lastJumpInputAt < 140) return;
+
+  state.lastJumpInputAt = now;
+  state.grounded = false;
+  state.jumpCount += 1;
+  state.catVelocityY = Math.max(state.catVelocityY, 570);
+}
+
+function chooseItemType() {
+  const roll = Math.random();
+  if (roll < 0.1) return "fish";
+  if (roll < 0.22) return "catnip";
+  if (roll < 0.36) return "golden";
+  return "leaf";
+}
+
+function makeLeaf() {
+  const leaf = document.createElement("div");
+  const sizeBoost = Math.random() * 8;
+  const startX = Math.random() * (game.clientWidth - 40) + 20;
+  const speed = 150 + Math.random() * 115 + state.score * 1.8;
+  const type = chooseItemType();
+
+  leaf.className = type === "leaf" ? "leaf" : `leaf ${type}`;
+  leaf.style.left = `${startX}px`;
+  leaf.style.top = "-34px";
+  if (type === "golden") {
+    leaf.style.width = `${34 + sizeBoost}px`;
+    leaf.style.height = `${22 + sizeBoost * 0.45}px`;
+  }
+  game.appendChild(leaf);
+
+  state.leaves.push({
+    el: leaf,
+    x: startX,
+    y: -34,
+    speed: type === "golden" || type === "fish" ? speed * 0.92 : speed,
+    drift: (Math.random() - 0.5) * 45,
+    rotation: Math.random() * 360,
+    type,
+  });
+}
+
+function rectsOverlap(a, b) {
+  return !(
+    a.right < b.left ||
+    a.left > b.right ||
+    a.bottom < b.top ||
+    a.top > b.bottom
+  );
+}
+
+function catchLeaf(index) {
+  const [leaf] = state.leaves.splice(index, 1);
+  const multiplier = performance.now() < state.doubleUntil ? 2 : 1;
+
+  if (leaf.type === "catnip") {
+    const now = performance.now();
+    state.freezeUntil = now + 3000;
+    state.catVelocityY = 0;
+    state.moveDirection = 0;
+    state.targetX = state.catX;
+    showBonus(leaf.x, leaf.y, "FREEZE", "#00acc1", "rgba(0, 188, 212, 0.85)");
+    cat.classList.add("frozen");
+  } else if (leaf.type === "fish") {
+    state.doubleUntil = performance.now() + 5000;
+    state.score += 1 * multiplier;
+    scoreText.textContent = state.score;
+    showBonus(leaf.x, leaf.y, "x2", "#1e88e5", "rgba(33, 150, 243, 0.85)");
+    cat.classList.add("powered");
+  } else if (leaf.type === "golden") {
+    state.timeLeft = Math.min(state.timeLeft + 4, 60);
+    state.score += 3 * multiplier;
+    timeText.textContent = state.timeLeft;
+    scoreText.textContent = state.score;
+    showBonus(leaf.x, leaf.y, "+4s", "#ff9800", "rgba(255, 193, 7, 0.9)");
+  } else {
+    state.score += 1 * multiplier;
+    scoreText.textContent = state.score;
+  }
+
+  leaf.el.remove();
+  if (state.timeLeft <= 0) endGame();
+}
+
+function showBonus(x, y, text, color, glow) {
+  const bonus = document.createElement("div");
+  bonus.className = "bonus";
+  bonus.textContent = text;
+  bonus.style.setProperty("--bonus-color", color);
+  bonus.style.setProperty("--bonus-glow", glow);
+  bonus.style.left = `${x}px`;
+  bonus.style.top = `${Math.max(30, y)}px`;
+  game.appendChild(bonus);
+  window.setTimeout(() => bonus.remove(), 780);
+}
+
+function removeLeaf(index) {
+  const [leaf] = state.leaves.splice(index, 1);
+  leaf.el.remove();
+}
+
+function updateLeaves(delta) {
+  const gameRect = game.getBoundingClientRect();
+  const catRect = cat.getBoundingClientRect();
+  const catchZone = {
+    left: catRect.left + 8,
+    right: catRect.right - 8,
+    top: catRect.top + 6,
+    bottom: catRect.bottom,
+  };
+
+  for (let i = state.leaves.length - 1; i >= 0; i -= 1) {
+    const leaf = state.leaves[i];
+    leaf.y += leaf.speed * delta;
+    leaf.x += leaf.drift * delta;
+    leaf.rotation += 180 * delta;
+    leaf.el.style.top = `${leaf.y}px`;
+    leaf.el.style.left = `${leaf.x}px`;
+    leaf.el.style.transform = `rotate(${leaf.rotation}deg)`;
+
+    const leafRect = leaf.el.getBoundingClientRect();
+    const verticalOverlap = leafRect.bottom >= catchZone.top && leafRect.top <= catchZone.bottom;
+    const hitsPoisonZone = leaf.type === "catnip" && verticalOverlap;
+    const hitsJumpCatchZone = !state.grounded && rectsOverlap(leafRect, catchZone);
+
+    if (hitsPoisonZone || hitsJumpCatchZone) {
+      catchLeaf(i);
+    } else if (leafRect.top > gameRect.bottom) {
+      removeLeaf(i);
+    }
+  }
+}
+
+function update(timestamp) {
+  if (!state.playing) return;
+
+  if (!state.lastFrame) state.lastFrame = timestamp;
+  const delta = Math.min((timestamp - state.lastFrame) / 1000, 0.033);
+  state.lastFrame = timestamp;
+
+  if (timestamp >= state.freezeUntil) {
+    cat.classList.remove("frozen");
+  }
+
+  if (timestamp >= state.doubleUntil) {
+    cat.classList.remove("powered");
+  }
+
+  if (isFrozen(timestamp)) {
+    renderCat();
+    updateLeaves(delta);
+    requestAnimationFrame(update);
+    return;
+  }
+
+  if (state.moveDirection !== 0) {
+    const moveSpeed = 0.95;
+    setCatPosition(state.targetX + state.moveDirection * delta * moveSpeed);
+  }
+
+  if (!state.grounded) {
+    state.catVelocityY -= 1180 * delta;
+    state.catY += state.catVelocityY * delta;
+
+    if (state.catY <= 0) {
+      state.catY = 0;
+      state.catVelocityY = 0;
+      state.grounded = true;
+      state.jumpCount = 0;
+    }
+  }
+
+  const followSpeed = 12;
+  state.catX += (state.targetX - state.catX) * Math.min(delta * followSpeed, 1);
+  renderCat();
+
+  if (timestamp - state.lastSpawn > state.spawnEvery) {
+    makeLeaf();
+    state.lastSpawn = timestamp;
+    state.spawnEvery = Math.max(340, 820 - state.score * 8);
+  }
+
+  updateLeaves(delta);
+  requestAnimationFrame(update);
+}
+
+function clearLeaves() {
+  state.leaves.forEach((leaf) => leaf.el.remove());
+  state.leaves = [];
+  document.querySelectorAll(".bonus").forEach((bonus) => bonus.remove());
+}
+
+function endGame() {
+  state.playing = false;
+  window.clearInterval(state.timerId);
+  state.best = Math.max(state.best, state.score);
+  saveBestScore(state.best);
+  bestText.textContent = state.best;
+  overlay.querySelector("h1").textContent = "おしまい";
+  overlay.querySelector("p").textContent = `スコア ${state.score}。もう一回いく？`;
+  startButton.textContent = "もう一回";
+  overlay.classList.remove("hidden");
+}
+
+function startGame() {
+  clearLeaves();
+  state.playing = true;
+  state.score = 0;
+  state.timeLeft = 30;
+  state.catX = 0.5;
+  state.targetX = 0.5;
+  state.catY = 0;
+  state.catVelocityY = 0;
+  state.grounded = true;
+  state.jumpCount = 0;
+  state.lastJumpInputAt = 0;
+  state.moveDirection = 0;
+  state.freezeUntil = 0;
+  state.doubleUntil = 0;
+  state.lastFrame = 0;
+  state.lastSpawn = 0;
+  state.spawnEvery = 820;
+  cat.classList.remove("powered", "frozen");
+  scoreText.textContent = "0";
+  timeText.textContent = "30";
+  overlay.classList.add("hidden");
+  renderCat();
+
+  window.clearInterval(state.timerId);
+  state.timerId = window.setInterval(() => {
+    state.timeLeft -= 1;
+    timeText.textContent = state.timeLeft;
+    if (state.timeLeft <= 0) endGame();
+  }, 1000);
+
+  requestAnimationFrame(update);
+}
+
+function handlePointer(event) {
+  if (isFrozen()) return;
+  const rect = game.getBoundingClientRect();
+  setCatPosition((event.clientX - rect.left) / rect.width);
+}
+
+function handleTouch(event) {
+  if (isFrozen()) return;
+  const touch = event.touches[0] || event.changedTouches[0];
+  if (!touch) return;
+  const rect = game.getBoundingClientRect();
+  setCatPosition((touch.clientX - rect.left) / rect.width);
+}
+
+game.addEventListener("pointerdown", (event) => {
+  if (!state.playing) return;
+  game.setPointerCapture(event.pointerId);
+  handlePointer(event);
+  jump();
+});
+
+game.addEventListener("pointermove", (event) => {
+  if (!state.playing) return;
+  event.preventDefault();
+});
+
+game.addEventListener("touchstart", (event) => {
+  if (!state.playing) return;
+  event.preventDefault();
+  handleTouch(event);
+  jump();
+}, { passive: false });
+
+game.addEventListener("touchmove", (event) => {
+  if (!state.playing) return;
+  event.preventDefault();
+}, { passive: false });
+
+function requestStart(event) {
+  event.preventDefault();
+  if (state.playing) return;
+  startGame();
+}
+
+startButton.addEventListener("click", requestStart);
+startButton.addEventListener("pointerup", requestStart);
+startButton.addEventListener("touchend", requestStart, { passive: false });
+
+window.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft") state.moveDirection = -1;
+  if (event.key === "ArrowRight") state.moveDirection = 1;
+  if (event.key === " " && !state.playing) {
+    startGame();
+  } else if (event.key === " " && state.playing) {
+    jump();
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    state.moveDirection = 0;
+  }
+});
+
+window.addEventListener("resize", renderCat);
+renderCat();
+
+    </script>
+  </body>
+</html>
